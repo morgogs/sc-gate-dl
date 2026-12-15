@@ -8,6 +8,7 @@ export const CLI_FORMATS: Record<string, OutputFormat> = {
 	mp3: 'mp3-320',
 	'm4a-aac': 'm4a-aac',
 	flac: 'flac',
+	auto: 'auto',
 	original: 'original',
 };
 

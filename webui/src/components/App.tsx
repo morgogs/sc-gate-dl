@@ -253,6 +253,11 @@ const OUTPUT_FORMAT_OPTIONS: {
 		hint: 'Converts to FLAC, then lets you check the tags. A lossy source stays lossy.',
 	},
 	{
+		value: 'auto',
+		label: 'Auto',
+		hint: 'Tags lossy files and FLAC without re-encoding. Converts WAV and other lossless audio to FLAC.',
+	},
+	{
 		value: 'original',
 		label: 'Original',
 		hint: 'Keeps the file as downloaded, with no conversion or tag editing.',

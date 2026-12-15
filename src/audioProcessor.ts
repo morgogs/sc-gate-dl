@@ -49,19 +49,60 @@ type TagOptions = {
 	metadata: Metadata;
 	sourceUrl?: string;
 	artworkPath: string | null;
+	pictureTag?: 'ogg' | 'webm';
 };
+
+/** Ogg uses a base64 FLAC picture block. WebM cannot carry attached pictures,
+ * so keep the same tag there for readers that understand it. Write a metadata
+ * input file instead of putting a potentially large cover on the command line.
+ */
+function pictureMetadata(artwork: Artwork): string {
+	const extension = artworkExtension(artwork.fileName);
+	const mime = Buffer.from(`image/${extension === 'jpg' ? 'jpeg' : extension}`);
+	// Front cover, MIME type, empty description, unknown dimensions/depth, data.
+	const header = Buffer.alloc(32 + mime.length);
+	header.writeUInt32BE(3, 0);
+	header.writeUInt32BE(mime.length, 4);
+	mime.copy(header, 8);
+	header.writeUInt32BE(artwork.buffer.byteLength, header.length - 4);
+	const block = Buffer.concat([header, Buffer.from(artwork.buffer)]);
+	return `;FFMETADATA1\nMETADATA_BLOCK_PICTURE=${block.toString('base64')}\n`;
+}
+
+function pictureTagFormat(filename: string): TagOptions['pictureTag'] {
+	switch (extname(filename).toLowerCase()) {
+		case '.ogg':
+		case '.opus':
+			return 'ogg';
+		case '.webm':
+			return 'webm';
+	}
+}
 
 /** FFmpeg inputs, maps and tags shared by every conversion and retag. */
 function ffmpegTagArgs(
 	inputPath: string,
 	audioCodec: string[],
-	{ metadata, sourceUrl, artworkPath }: TagOptions,
+	{ metadata, sourceUrl, artworkPath, pictureTag }: TagOptions,
 	coverDisposition: string[] = [],
 ): string[] {
+	const ogg = pictureTag === 'ogg';
 	const args = ['-i', inputPath];
-	if (artworkPath) args.push('-i', artworkPath);
-	args.push('-map', '0:a', ...audioCodec);
 	if (artworkPath) {
+		if (pictureTag) args.push('-f', 'ffmetadata');
+		args.push('-i', artworkPath);
+	}
+	args.push('-map', '0:a', ...audioCodec);
+	if (artworkPath && pictureTag) {
+		// Ogg tags belong to the audio stream. Keep unrelated source tags.
+		const scope = ogg ? 's:a' : 'g';
+		args.push(
+			`-map_metadata:${scope}`,
+			'1:g',
+			`-map_metadata:${scope}`,
+			`0:${scope}`,
+		);
+	} else if (artworkPath) {
 		args.push(
 			'-map',
 			'1:v',
@@ -74,10 +115,11 @@ function ffmpegTagArgs(
 			'comment=Cover (front)',
 		);
 	}
+	const tag = ogg ? '-metadata:s:a' : '-metadata';
 	for (const key of ['title', 'artist', 'album', 'genre'] as const) {
-		if (metadata[key]) args.push('-metadata', `${key}=${metadata[key]}`);
+		if (metadata[key]) args.push(tag, `${key}=${metadata[key]}`);
 	}
-	if (sourceUrl) args.push('-metadata', `comment=${sourceUrl}`);
+	if (sourceUrl) args.push(tag, `comment=${sourceUrl}`);
 	return args;
 }
 
@@ -356,13 +398,21 @@ export class AudioProcessor {
 					`.artwork-${crypto.randomUUID()}.${artworkExtension(artwork.fileName)}`,
 				)
 			: null;
-		const tags = { metadata, sourceUrl, artworkPath };
+		const pictureTag =
+			plan === 'retag' ? pictureTagFormat(filename) : undefined;
+		const tags = { metadata, sourceUrl, artworkPath, pictureTag };
 		try {
-			if (artwork && artworkPath) await Bun.write(artworkPath, artwork.buffer);
+			if (artwork && artworkPath) {
+				await Bun.write(
+					artworkPath,
+					pictureTag ? pictureMetadata(artwork) : artwork.buffer,
+				);
+			}
 			if (plan === 'retag') {
 				return await this.retag(
 					inputPath,
 					hasMetadata ? tags : { metadata: {}, artworkPath: null },
+					codecName,
 				);
 			}
 
@@ -493,22 +543,31 @@ export class AudioProcessor {
 		}
 	}
 
-	/** Rewrite the tags of an MP3 or AAC file without re-encoding it. */
-	private async retag(inputPath: string, tags: TagOptions): Promise<string> {
-		const mp3 = isMp3Format(inputPath);
-		const extension = mp3 ? '.mp3' : '.m4a';
-		console.log(`Retagging ${mp3 ? 'MP3' : 'M4A'}...`);
+	/** Copy the audio stream and replace its tags in the original container when possible. */
+	private async retag(
+		inputPath: string,
+		tags: TagOptions,
+		codecName: string | null,
+	): Promise<string> {
+		const sourceExtension = extname(inputPath).toLowerCase();
+		const extension = sourceExtension === '.aac' ? '.m4a' : sourceExtension;
+		const mp3 = extension === '.mp3';
+		const copy = ['-c:a', 'copy'];
+		if (mp3) copy.push('-id3v2_version', '3');
+		// FFmpeg's default .m4a (iPod) muxer rejects Opus in MP4.
+		if (extension === '.m4a' && codecName === 'opus') copy.push('-f', 'mp4');
+		console.log(`Retagging ${extension.slice(1).toUpperCase()}...`);
 		// Existing tags stay; only the fields given here are replaced.
 		const retagged = await this.writeWithFfmpeg(
 			ffmpegTagArgs(
 				inputPath,
-				mp3 ? ['-c:a', 'copy', '-id3v2_version', '3'] : ['-c:a', 'copy'],
+				copy,
 				tags,
 				mp3 ? [] : ['-disposition:v', 'attached_pic'],
 			),
 			extension,
 		);
-		if (extname(inputPath).toLowerCase() === extension) {
+		if (sourceExtension === extension) {
 			try {
 				await rename(retagged, inputPath);
 			} catch (error) {

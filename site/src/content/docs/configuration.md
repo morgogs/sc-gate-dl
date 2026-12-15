@@ -24,7 +24,7 @@ Create `.env` from [`.env.example`](https://github.com/D3SOX/sc-gate-dl/blob/mas
 
 | Variable | Meaning |
 | --- | --- |
-| `SC_GATE_DL_CLI_FORMAT` | CLI format: `mp3` *(default)*, `m4a-aac`, `flac`, or `original` (no conversion/tagging). |
+| `SC_GATE_DL_CLI_FORMAT` | CLI format: `mp3` *(default)*, `m4a-aac`, `flac`, `auto`, or `original` (no conversion/tagging). |
 | `SC_GATE_DL_CLI_DIR` | Destination folder for finished CLI files (e.g. `~/Music/SoundCloud`). Never overwrites existing files; duplicates get ` (2)`. |
 | `SC_GATE_DL_NO_INPUT` | Set to `1` or `true` to disable CLI prompts (same as `--no-input`). |
 | `SC_GATE_DL_REVIEW_TAGS` | Set to `false` to skip tag review in the CLI and Web UI and use SoundCloud's tags directly. |

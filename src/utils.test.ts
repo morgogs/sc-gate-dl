@@ -818,6 +818,19 @@ describe('previewProcessedFilename', () => {
 		).toBe('song.mp3');
 	});
 
+	test('auto previews the processed container and respects the codec probe', () => {
+		const auto = { nameAsArtistTitle: false, outputFormat: 'auto' } as const;
+		expect(previewProcessedFilename('song.WAV', auto)).toBe('song.flac');
+		expect(previewProcessedFilename('song.aac', auto)).toBe('song.m4a');
+		expect(
+			previewProcessedFilename('song.m4a', { ...auto, sourceIsLossless: true }),
+		).toBe('song.flac');
+		expect(previewProcessedFilename('song.opus', auto)).toBe('song.opus');
+		expect(planAudioOutput('song.flac', true, 'auto')).toBe('retag');
+		expect(planAudioOutput('song.wav', false, 'auto')).toBe('retag');
+		expect(planAudioOutput('song.xyz', null, 'auto')).toBe('unsupported');
+	});
+
 	test('always previews a flac extension for flac output', () => {
 		expect(
 			previewProcessedFilename('song.mp3', {

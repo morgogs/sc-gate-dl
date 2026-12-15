@@ -69,6 +69,7 @@ queue several tracks, change the output settings, or log in again.
 Examples:
   bun start                                  Open the menu
   bun start https://soundcloud.com/artist/track
+  bun start -f auto URL                      Tag lossy files and FLAC, convert other lossless audio to FLAC
   bun start -f flac -o ~/Music URL           FLAC into ~/Music
   bun start -i tracks.txt -b headed          A list of tracks, browser shown
   bun start --dry-run URL                    Show which gate a track uses

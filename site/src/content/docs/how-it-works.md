@@ -49,7 +49,9 @@ When a browser is needed, sc-gate-dl handles each step type automatically:
 
 If a gate delivers a ZIP archive, sc-gate-dl unpacks it and selects the audio file (preferring lossless).
 
-| Source | Result |
+Choose **Auto** (`bun start -f auto URL` or `SC_GATE_DL_CLI_FORMAT=auto`) to add tags and artwork while keeping the audio packets of MP3, AAC, Ogg, Opus, WebM and existing FLAC files. Raw AAC moves into an M4A container for tagging. WAV, AIFF and other lossless sources, including ALAC in M4A, convert to FLAC. WebM stores the cover in a picture tag that some players ignore.
+
+| Source | Result for MP3, M4A/AAC or FLAC output |
 | --- | --- |
 | Lossless (`WAV`, `AIFF`, `FLAC`, `ALAC`) | Converted to MP3/AAC at `SC_GATE_DL_BITRATE`, or FLAC. |
 | `MP3`, `AAC` | Retagged without re-encoding for MP3 or M4A/AAC (raw `.aac` is wrapped in `.m4a`). Converted if FLAC is selected. |

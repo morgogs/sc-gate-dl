@@ -67,15 +67,20 @@ async function probe(path: string): Promise<{
 	]);
 	const data = JSON.parse(await new Response(proc.stdout).text()) as {
 		format: { tags?: Record<string, string> };
-		streams: { codec_type: string; codec_name: string; bit_rate?: string }[];
+		streams: {
+			codec_type: string;
+			codec_name: string;
+			bit_rate?: string;
+			tags?: Record<string, string>;
+		}[];
 	};
+	const audio = data.streams.find((s) => s.codec_type === 'audio');
 	const tags = Object.fromEntries(
-		Object.entries(data.format.tags ?? {}).map(([k, v]) => [
+		Object.entries({ ...audio?.tags, ...data.format.tags }).map(([k, v]) => [
 			k.toLowerCase(),
 			v,
 		]),
 	);
-	const audio = data.streams.find((s) => s.codec_type === 'audio');
 	return {
 		tags,
 		covers: data.streams.filter((s) => s.codec_type === 'video').length,
@@ -209,6 +214,93 @@ describe('AudioProcessor.processAudio with FFmpeg', () => {
 			);
 			expect((await probe('downloads/song.mp3')).covers).toBe(1);
 		}));
+
+	async function autoOptions() {
+		return {
+			artwork: {
+				buffer: await Bun.file('cover.png').arrayBuffer(),
+				fileName: 'cover.png',
+			},
+			sourceUrl,
+			outputFormat: 'auto',
+			losslessHandling: 'never',
+		} as const;
+	}
+
+	for (const [extension, codec] of [
+		['mp3', 'libmp3lame'],
+		['m4a', 'aac'],
+		['m4a', 'libopus'],
+		['ogg', 'libvorbis'],
+		['opus', 'libopus'],
+		['webm', 'libopus'],
+		['flac', 'flac'],
+	] as const) {
+		test(`auto keeps ${codec} packets in .${extension}, replaces tags and embeds artwork`, () =>
+			inTempDir(async () => {
+				const name = `song.${extension}`;
+				const path = join('downloads', name);
+				await ffmpeg(
+					'-i',
+					'downloads/song.wav',
+					'-c:a',
+					codec,
+					'-metadata',
+					'title=Old',
+					'-metadata',
+					'album=Keep',
+					...(codec === 'libopus' && extension === 'm4a' ? ['-f', 'mp4'] : []),
+					path,
+				);
+				const packets = await audioPacketHashes(path);
+				expect(packets.length).toBeGreaterThan(1);
+				const output = await processor().processAudio(
+					name,
+					{ title: 'Song', artist: 'Artist' },
+					await autoOptions(),
+				);
+				expect(output).toBe(path);
+				expect(await audioPacketHashes(output)).toEqual(packets);
+				const { tags, covers } = await probe(output);
+				expect(tags).toMatchObject({
+					title: 'Song',
+					artist: 'Artist',
+					album: 'Keep',
+					comment: sourceUrl,
+				});
+				if (extension === 'webm') {
+					expect(tags.metadata_block_picture).toStartWith('AAAAAw');
+				} else {
+					expect(covers).toBe(1);
+				}
+			}));
+	}
+
+	for (const [extension, codec] of [
+		['wav', 'pcm_s16le'],
+		['aiff', 'pcm_s16be'],
+		['m4a', 'alac'],
+	] as const) {
+		test(`auto converts ${codec} to tagged FLAC and honours source retention`, () =>
+			inTempDir(async () => {
+				const name = `song.${extension}`;
+				const path = join('downloads', name);
+				if (extension !== 'wav')
+					await ffmpeg('-i', 'downloads/song.wav', '-c:a', codec, path);
+				const output = await processor().processAudio(
+					name,
+					{ title: 'Song' },
+					await autoOptions(),
+				);
+				expect(output).toBe(join('downloads', 'song.flac'));
+				expect(await probe(output)).toMatchObject({
+					codec: 'flac',
+					covers: 1,
+					tags: { title: 'Song', comment: sourceUrl },
+				});
+				expect(await Bun.file(path).exists()).toBeTrue();
+			}));
+	}
 
 	for (const outputFormat of ['mp3-320', 'flac'] as const) {
 		test(`a ${outputFormat} conversion without artwork finishes coverless`, () =>

@@ -20,6 +20,12 @@ describe('cliOutputFromEnv', () => {
 		).toBe('mp3-320');
 	});
 
+	test('accepts automatic output in the environment', () => {
+		expect(cliOutputFromEnv({ SC_GATE_DL_CLI_FORMAT: 'auto' }).format).toBe(
+			'auto',
+		);
+	});
+
 	test('reads format, bitrate, folder and review switch', () => {
 		expect(
 			cliOutputFromEnv({

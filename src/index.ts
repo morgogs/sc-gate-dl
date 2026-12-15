@@ -903,6 +903,12 @@ async function editSettings(context: RunContext): Promise<void> {
 						description: 'Lossless when the source is lossless',
 					},
 					{
+						name: 'Auto',
+						value: 'auto',
+						description:
+							'Tag lossy files and FLAC, convert other lossless audio to FLAC',
+					},
+					{
 						name: 'Original',
 						value: 'original',
 						description:

@@ -11,7 +11,7 @@ const LOSSLESS_EXTENSIONS = [
 	'.alac',
 	'.tta',
 ] as const;
-/** Lossy containers that are converted or, for AAC, retagged. */
+/** Containers commonly used for lossy audio. */
 const LOSSY_EXTENSIONS = ['.m4a', '.aac', '.ogg', '.opus', '.webm'] as const;
 
 function hasExtension(
@@ -38,7 +38,7 @@ export function needsMp3Conversion(filename: string): boolean {
 export type AudioPlan = 'retag' | 'mp3' | 'm4a-aac' | 'flac' | 'unsupported';
 
 /**
- * What happens to a download for the MP3 and M4A/AAC outputs. Lossy MP3 and AAC play
+ * Auto copies lossy audio and existing FLAC. For MP3 and M4A/AAC outputs, MP3 and AAC play
  * everywhere, so they are only retagged and never re-encoded; other lossy
  * formats and lossless sources are converted. [sourceIsLossless] is the codec
  * probe, or null when it is unknown.
@@ -52,6 +52,11 @@ export function planAudioOutput(
 ): AudioPlan {
 	if (!isMp3Format(filename) && !needsMp3Conversion(filename)) {
 		return 'unsupported';
+	}
+	if (outputFormat === 'auto') {
+		// Prefer the probe (e.g. ALAC in M4A). Preview by extension if unknown.
+		const lossless = sourceIsLossless ?? isLosslessFormat(filename);
+		return lossless && !hasExtension(filename, ['.flac']) ? 'flac' : 'retag';
 	}
 	if (outputFormat === 'flac') return 'flac';
 	if (

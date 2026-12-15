@@ -44,6 +44,10 @@ describe('embedded layout query parameter', () => {
 
 describe('output-format preference hydration', () => {
 	test('reads a valid output format from a userscript deep link', () => {
+		expect(readRequestedOutputFormat('?outputFormat=auto')).toBe('auto');
+		expect(readStoredOutputFormat({ getItem: () => 'auto' }, 'key')).toBe(
+			'auto',
+		);
 		expect(readRequestedOutputFormat('?outputFormat=flac')).toBe('flac');
 		expect(readRequestedOutputFormat('?outputFormat=invalid')).toBeNull();
 	});

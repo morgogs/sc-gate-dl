@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         sc-gate-dl
 // @namespace    https://github.com/D3SOX/sc-gate-dl
-// @version      1.15.4
+// @version      1.15.5
 // @description  Add sc-gate-dl download controls and remember your position in the SoundCloud feed
 // @author       D3SOX
 // @match        https://soundcloud.com/*
@@ -234,7 +234,7 @@
 		}
 	}
 
-	const OUTPUT_FORMATS = ['original', 'mp3-320', 'm4a-aac', 'flac'];
+	const OUTPUT_FORMATS = ['original', 'mp3-320', 'm4a-aac', 'flac', 'auto'];
 
 	function getOutputFormat() {
 		try {
@@ -1711,6 +1711,10 @@
 					<span>FLAC</span>
 				</label>
 				<label class="sc-gate-dl-format-option">
+					<input type="radio" name="sc-gate-dl-fmt" value="auto"${current === 'auto' ? ' checked' : ''}/>
+					<span>Auto</span>
+				</label>
+				<label class="sc-gate-dl-format-option">
 					<input type="radio" name="sc-gate-dl-fmt" value="original"${current === 'original' ? ' checked' : ''}/>
 					<span>Original file</span>
 				</label>
@@ -3032,6 +3036,7 @@ a[${STORE_SERVICE_ATTR}="fangate"] > button::after {
 								<option value="mp3-320"${format === 'mp3-320' ? ' selected' : ''}>MP3</option>
 								<option value="m4a-aac"${format === 'm4a-aac' ? ' selected' : ''}>M4A (AAC)</option>
 								<option value="flac"${format === 'flac' ? ' selected' : ''}>FLAC</option>
+								<option value="auto"${format === 'auto' ? ' selected' : ''}>Auto</option>
 								<option value="original"${format === 'original' ? ' selected' : ''}>Original</option>
 							</select>
 						</label>

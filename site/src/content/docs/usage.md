@@ -13,6 +13,7 @@ bun start                                              # interactive menu
 bun start https://soundcloud.com/artist/track          # single track
 bun start URL1 URL2 URL3                               # batch queue
 bun start -i tracks.txt                                # URLs from a file
+bun start -f auto URL                                  # keep lossy audio, convert WAV to FLAC and tag both
 bun start -f flac -o ~/Music URL                       # override format & folder
 bun start -b headed URL                                # show the gate browser
 bun start --dry-run URL                                # check gates only
@@ -25,7 +26,7 @@ Finished files land in `./downloads` with SoundCloud tags and cover art (customi
 | Option | Effect |
 | --- | --- |
 | `-i`, `--input <file>` | Read URLs from `<file>`, one per line (`-` for stdin). Ignores blank lines, `#` comments, and duplicates. |
-| `-f`, `--format <format>` | Output format: `mp3`, `m4a-aac`, `flac`, or `original`. |
+| `-f`, `--format <format>` | Output format: `mp3`, `m4a-aac`, `flac`, `auto`, or `original`. |
 | `-o`, `--output-dir <dir>` | Move finished files into `<dir>`. |
 | `-b`, `--browser <mode>` | Gate browser mode: `headless`, `xvfb` (Linux), or `headed`. |
 | `--fallback <action>` | When no gate is found: `ytdlp` (download SoundCloud stream) or `skip` (fail the track). |
@@ -118,7 +119,7 @@ For production on a server, use `bun run serve` instead (see [Running on a serve
 
 ### Direct links
 
-Start a job from a URL using `url` (or `soundcloudUrl`), `outputFormat` (`mp3-320`, `m4a-aac`, `flac`, `original`), and `browserMode` (`headless`, `xvfb`, `headed`):
+Start a job from a URL using `url` (or `soundcloudUrl`), `outputFormat` (`mp3-320`, `m4a-aac`, `flac`, `auto`, `original`), and `browserMode` (`headless`, `xvfb`, `headed`):
 
 ```text
 http://localhost:4321/?url=https://soundcloud.com/artist/track&outputFormat=mp3-320

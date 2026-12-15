@@ -12,6 +12,7 @@ sc-gate-dl downloads SoundCloud tracks that sit behind a download gate and tags 
 - 🔄 Uses creator-enabled SoundCloud downloads directly, or finds the gate in the purchase link, track description, or SoundCloud's Free download box.
 - ⚡ Skips the browser for gates that are only checked in the browser, which covers most Hypeddit gates and makes them much faster.
 - 🎧 Unpacks ZIP downloads, prefers the lossless file, and converts it to MP3, M4A/AAC or FLAC.
+- 🎚️ Use `bun start -f auto URL` to tag lossy audio and existing FLAC without re-encoding, and convert WAV and other lossless sources to tagged FLAC.
 - 🏷️ Tags MP3, M4A and FLAC files with SoundCloud's metadata and artwork, and lets you correct the tags before saving.
 - 🧹 Can undo the gate actions on your SoundCloud account afterwards (unfollow, unlike, delete comments and reposts).
 - 🔎 Web UI with SoundCloud search.

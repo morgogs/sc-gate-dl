@@ -39,6 +39,7 @@ export const OUTPUT_FORMATS = [
 	'mp3-320',
 	'm4a-aac',
 	'flac',
+	'auto',
 ] as const;
 export type OutputFormat = (typeof OUTPUT_FORMATS)[number];
 

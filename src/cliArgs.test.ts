@@ -41,6 +41,10 @@ describe('parseCliArgs', () => {
 		]);
 	});
 
+	test('accepts automatic output', () => {
+		expect(parseCliArgs(['-f', 'auto']).format).toBe('auto');
+	});
+
 	test('reads short and long options with values', () => {
 		const args = parseCliArgs([
 			'-f',

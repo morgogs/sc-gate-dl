@@ -21,7 +21,7 @@ Create a job with `POST /api/job`:
 | Field | Meaning |
 | --- | --- |
 | `soundcloudUrl` | Track URL *(required)*. |
-| `outputFormat` | `mp3-320` *(default)*, `m4a-aac`, `flac`, or `original`. |
+| `outputFormat` | `mp3-320` *(default)*, `m4a-aac`, `flac`, `auto`, or `original`. |
 | `destination` | `library` or `client` for headless API jobs (see below). |
 | `browserMode` | `headless`, `xvfb`, or `headed` (available modes in `GET /api/capabilities`). Defaults to `BROWSER_HEADLESS`. |
 | `reviewTags` | Set `true` to pause for a [tag review](#reviewing-tags) *(requires `destination`)*. |
